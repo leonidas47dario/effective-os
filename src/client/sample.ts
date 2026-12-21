@@ -1,7 +1,9 @@
 // Sample data for "Try with sample data". Believable, clearly marked as
 // sample in the UI, and removable in Settings.
 import { addDays, toISODate, weekStart } from '../core/dates';
-import { newCompass, newGoal, newItem, newProject, newReview, newRole } from '../core/factory';
+import { newCompass, newGoal, newHabit, newItem, newProject, newReview, newRole, newRoutine } from '../core/factory';
+import { isDueOn } from '../core/habits';
+import type { Habit } from '../core/types';
 import type { Snapshot } from '../core/types';
 
 export function sampleSnapshot(): Snapshot {
@@ -9,11 +11,11 @@ export function sampleSnapshot(): Snapshot {
   const wk = weekStart(t);
   const lastWk = addDays(wk, -7);
 
-  const analyst = newRole({ title: 'Analyst', sphere: 'work', purpose: 'Turn finance data into decisions people trust', order: 0 });
+  const analyst = newRole({ title: 'Analyst', sphere: 'work', purpose: 'Turn finance data into decisions people trust', order: 0, identity: 'I am an analyst who ships one improvement a week' });
   const lead = newRole({ title: 'Team lead', sphere: 'work', purpose: 'Grow a team that does its best work', order: 1 });
   const partner = newRole({ title: 'Partner', sphere: 'personal', purpose: 'Be present, plan things together', order: 2 });
   const friend = newRole({ title: 'Friend', sphere: 'personal', purpose: 'Keep in touch with the people who matter', order: 3 });
-  const self = newRole({ title: 'Self', sphere: 'personal', purpose: 'Body, mind, heart and spirit', sharpenTheSaw: true, order: 4 });
+  const self = newRole({ title: 'Self', sphere: 'personal', purpose: 'Body, mind, heart and spirit', sharpenTheSaw: true, order: 4, identity: 'I am someone who moves every day' });
 
   const gClose = newGoal({ title: 'Cut month-end close from 8 to 5 days', roleId: analyst.id, measure: 'Close calendar days', targetDate: addDays(t, 180) });
   const gTeam = newGoal({ title: 'Every analyst ships one automation', roleId: lead.id, measure: '4 of 4 analysts', targetDate: addDays(t, 120) });
@@ -76,7 +78,28 @@ export function sampleSnapshot(): Snapshot {
 
   const reviews = [newReview({ date: addDays(lastWk, 6), minutes: 52, q2Share: 0.46 }), newReview({ date: addDays(lastWk, -1), minutes: 61, q2Share: 0.38 })];
 
+  // Routines and habits, with a believable check-in history.
+  const morning = newRoutine({ title: 'Morning', anchor: 'After I pour my first coffee', start: '07:00', order: 0 });
+  const shutdown = newRoutine({ title: 'Shutdown', anchor: 'When I close my last meeting', start: '17:30', order: 1 });
+  const history = (h: Habit, days: number, skip: number[]): Habit => {
+    const log = [];
+    for (let i = days; i >= 1; i--) {
+      const d = addDays(t, -i);
+      if (isDueOn(h, d) && !skip.includes(i)) log.push(d);
+    }
+    return { ...h, createdAt: new Date(Date.now() - days * 864e5).toISOString(), log };
+  };
+  const habits = [
+    history(newHabit({ title: 'Plan the day', twoMinute: 'Pick three things for today', full: 'Plan the day against my big rocks', roleId: analyst.id, routineId: morning.id, order: 0 }), 40, [3, 11, 12, 25]),
+    history(newHabit({ title: 'Read', twoMinute: 'Read one page', full: 'Read for 20 minutes', roleId: self.id, routineId: morning.id, order: 1, pairWith: 'my first coffee' }), 18, [2, 9]),
+    history(newHabit({ title: 'Walk', twoMinute: 'Put on my trainers and walk to the corner', full: 'Walk for 30 minutes', roleId: self.id, goalId: gFit.id, routineId: morning.id, order: 2 }), 30, [1, 5, 6, 14]),
+    history(newHabit({ title: 'Inbox to zero', twoMinute: 'Clarify one inbox item', full: 'Clarify the whole inbox', level: 'full', roleId: analyst.id, routineId: shutdown.id, order: 0, frequency: 'weekdays' }), 50, [4, 18]),
+    history(newHabit({ title: 'Write tomorrow\u2019s first task', twoMinute: 'Write tomorrow\u2019s first task on a sticky note', roleId: lead.id, routineId: shutdown.id, order: 1, frequency: 'weekdays', cuePlace: 'at my desk' }), 21, [1]),
+  ];
+
   return {
+    routines: [morning, shutdown],
+    habits,
     roles: [analyst, lead, partner, friend, self],
     goals: [gClose, gTeam, gFit],
     projects: [pRecon, pDash, pCoach, pTrip, pRun, pVendor],

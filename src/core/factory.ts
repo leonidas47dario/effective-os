@@ -1,5 +1,5 @@
 import { toISODate } from './dates';
-import type { CompassEntry, Goal, Item, Project, Review, Role } from './types';
+import type { CompassEntry, Goal, Habit, Item, Project, Review, Role, Routine } from './types';
 
 /** Local ids start with "tmp_" until the store assigns the real (Notion) id. */
 export const tempId = () => 'tmp_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -49,6 +49,7 @@ export const newRole = (p: Partial<Role> = {}): Role => ({
   purpose: '',
   sharpenTheSaw: false,
   order: 0,
+  identity: '',
   ...p,
 });
 
@@ -77,6 +78,34 @@ export const newCompass = (p: Partial<CompassEntry> = {}): CompassEntry => ({
   title: '',
   kind: 'setting',
   text: '',
+  order: 0,
+  ...p,
+});
+
+export const newHabit = (p: Partial<Habit> = {}): Habit => ({
+  ...stamp(),
+  title: '',
+  roleId: null,
+  goalId: null,
+  routineId: null,
+  order: 0,
+  cueTime: '',
+  cuePlace: '',
+  twoMinute: '',
+  full: '',
+  level: 'two_minute',
+  pairWith: '',
+  frequency: 'daily',
+  status: 'active',
+  log: [],
+  ...p,
+});
+
+export const newRoutine = (p: Partial<Routine> = {}): Routine => ({
+  ...stamp(),
+  title: '',
+  anchor: '',
+  start: '',
   order: 0,
   ...p,
 });

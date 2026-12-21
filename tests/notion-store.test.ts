@@ -41,10 +41,13 @@ function fakeNotion() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('NotionStore', () => {
-  it('creates all six databases with relations pointing at earlier ones', async () => {
+  it('creates all eight databases with relations pointing at earlier ones', async () => {
     const f = fakeNotion();
     const ds = await NotionStore.connect(new Notion('t'), 'root');
-    expect(Object.keys(ds).sort()).toEqual(['compass', 'goals', 'items', 'projects', 'reviews', 'roles']);
+    expect(Object.keys(ds).sort()).toEqual(['compass', 'goals', 'habits', 'items', 'projects', 'reviews', 'roles', 'routines']);
+    const habits = Object.values(f.dbs).find((d) => d.title === 'Habits')!;
+    expect(habits.props.Routine.relation.data_source_id).toBe(ds.routines);
+    expect(habits.props['Done on']).toEqual({ rich_text: {} });
     const items = Object.values(f.dbs).find((d) => d.title === 'Items')!;
     expect(items.props.Project.relation).toEqual({ data_source_id: ds.projects, type: 'single_property', single_property: {} });
     expect(items.props.Role.relation.data_source_id).toBe(ds.roles);

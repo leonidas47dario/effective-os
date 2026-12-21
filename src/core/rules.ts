@@ -1,10 +1,12 @@
 // The method, as code. Every rule from GTD and the 7 Habits that the app
 // enforces lives here, once, so the web app and the MCP server agree.
 import { addDays, daysBetween, toISODate, weekStart } from './dates';
+import { runStreak } from './habits';
 import type {
   Context,
   Energy,
   Goal,
+  Habit,
   ISODate,
   Item,
   Project,
@@ -112,9 +114,16 @@ export function projectHealth(p: Project, items: Item[], today: ISODate = toISOD
   };
 }
 
-/** A goal with no active project is stalled: it is a wish, not a plan. */
-export function goalStalled(g: Goal, projects: Project[]): boolean {
-  return g.status === 'active' && !projects.some((p) => p.goalId === g.id && p.status === 'active');
+/**
+ * Systems over goals: a goal moves through projects (finite) and habits
+ * (ongoing). With neither, it is stalled: a wish, not a plan.
+ */
+export function goalStalled(g: Goal, projects: Project[], habits: Habit[] = []): boolean {
+  return (
+    g.status === 'active' &&
+    !projects.some((p) => p.goalId === g.id && p.status === 'active') &&
+    !habits.some((h) => h.goalId === g.id && h.status === 'active')
+  );
 }
 
 export function goalProgress(g: Goal, snap: Snapshot): number {
@@ -176,29 +185,31 @@ export function quadrantSplit(snap: Snapshot, week: ISODate): Record<Quadrant, n
   return out;
 }
 
-/** Consecutive weeks (ending this week or last) with a weekly review. */
+/**
+ * Weekly reviews in a row, with Atomic Habits' "never miss twice": one
+ * skipped week is forgiven, two in a row end the streak. This week is open.
+ */
 export function reviewStreak(reviews: Review[], today: ISODate = toISODate()): number {
   const weeks = new Set(reviews.map((r) => weekStart(r.date)));
-  let wk = weekStart(today);
-  if (!weeks.has(wk)) wk = addDays(wk, -7); // this week's review may not be due yet
+  const cur = weekStart(today);
   let n = 0;
-  while (weeks.has(wk)) {
-    n++;
-    wk = addDays(wk, -7);
+  let misses = 0;
+  for (let wk = cur; misses < 2 && n + misses < 520; wk = addDays(wk, -7)) {
+    if (weeks.has(wk)) {
+      n++;
+      misses = 0;
+    } else if (wk !== cur) misses++;
+    if (!reviews.some((r) => r.date < wk)) break;
   }
   return n;
 }
 
-/** Consecutive days with an evening shutdown, ending today or yesterday. */
+/** Evening shutdowns in a row, never missing twice. */
 export function dayStreak(dates: ISODate[], today: ISODate = toISODate()): number {
+  if (!dates.length) return 0;
   const set = new Set(dates);
-  let d = set.has(today) ? today : addDays(today, -1);
-  let n = 0;
-  while (set.has(d)) {
-    n++;
-    d = addDays(d, -1);
-  }
-  return n;
+  const since = dates.reduce((a, b) => (a < b ? a : b));
+  return runStreak(() => true, (d) => set.has(d), today, since).streak;
 }
 
 export function reviewDue(reviews: Review[], s: Pick<Settings, 'reviewDay'>, today: ISODate = toISODate()): boolean {
@@ -226,7 +237,7 @@ export function nudges(snap: Snapshot, s: Settings, today: ISODate = toISODate()
   if (stuck.length) out.push({ id: 'stuck', text: `${stuck.length} project${stuck.length > 1 ? 's have' : ' has'} no next action.`, to: 'projects' });
   const longWait = snap.items.filter((i) => i.status === 'waiting' && daysWaiting(i, today) >= s.waitingNudgeDays);
   if (longWait.length) out.push({ id: 'waiting', text: `${longWait.length} waiting-for item${longWait.length > 1 ? 's are' : ' is'} a week old. Time to follow up?`, to: 'waiting' });
-  const stalled = snap.goals.filter((g) => goalStalled(g, snap.projects));
-  if (stalled.length) out.push({ id: 'goals', text: `${stalled.length} goal${stalled.length > 1 ? 's have' : ' has'} no active project.`, to: 'compass' });
+  const stalled = snap.goals.filter((g) => goalStalled(g, snap.projects, snap.habits));
+  if (stalled.length) out.push({ id: 'goals', text: `${stalled.length} goal${stalled.length > 1 ? 's have' : ' has'} no active project or habit.`, to: 'compass' });
   return out;
 }

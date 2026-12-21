@@ -13,6 +13,7 @@ import { Matrix } from './screens/Matrix';
 import { Logo, Onboarding } from './screens/Onboarding';
 import { Plan } from './screens/Plan';
 import { Projects } from './screens/Projects';
+import { Habits } from './screens/Habits';
 import { Review } from './screens/Review';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
@@ -27,6 +28,7 @@ const SCREENS: Record<Route, () => React.ReactElement> = {
   someday: Someday,
   matrix: Matrix,
   plan: Plan,
+  habits: Habits,
   review: Review,
   compass: Compass,
   guide: Guide,
@@ -49,6 +51,7 @@ const NAV: { group: string; items: { route: Route; label: string }[] }[] = [
       { route: 'waiting', label: 'Waiting for' },
       { route: 'matrix', label: 'Matrix' },
       { route: 'plan', label: 'Weekly plan' },
+      { route: 'habits', label: 'Habits' },
       { route: 'review', label: 'Weekly review' },
       { route: 'someday', label: 'Someday/Maybe' },
     ],
@@ -63,7 +66,7 @@ const NAV: { group: string; items: { route: Route; label: string }[] }[] = [
   },
 ];
 
-const G_KEYS: Record<string, Route> = { t: 'today', i: 'inbox', n: 'next', p: 'projects', w: 'waiting', m: 'matrix', r: 'review', c: 'compass', s: 'someday', l: 'plan' };
+const G_KEYS: Record<string, Route> = { t: 'today', i: 'inbox', n: 'next', p: 'projects', w: 'waiting', m: 'matrix', r: 'review', c: 'compass', s: 'someday', l: 'plan', h: 'habits' };
 
 export function App() {
   const s = useSettings();

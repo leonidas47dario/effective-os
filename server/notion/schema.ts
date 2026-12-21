@@ -6,7 +6,7 @@ import type { CollectionName, Entity } from '../../src/core/types';
 type Spec = Record<string, any>;
 type Field = {
   prop: string;
-  kind: 'title' | 'text' | 'select' | 'date' | 'number' | 'checkbox' | 'relation';
+  kind: 'title' | 'text' | 'select' | 'date' | 'number' | 'checkbox' | 'relation' | 'dates';
   /** Domain value <-> Notion option name, for selects. */
   map?: Record<string, string>;
   /** Target collection, for relations. */
@@ -24,6 +24,7 @@ export const SCHEMA: Record<CollectionName, { title: string; fields: Record<stri
       purpose: { prop: 'Purpose', kind: 'text' },
       sharpenTheSaw: { prop: 'Sharpen the saw', kind: 'checkbox' },
       order: { prop: 'Order', kind: 'number' },
+      identity: { prop: 'Identity', kind: 'text' },
     },
     extra: { Sphere: sel(['Work', 'Personal'], ['blue', 'green']) },
   },
@@ -111,16 +112,52 @@ export const SCHEMA: Record<CollectionName, { title: string; fields: Record<stri
     },
     extra: { Kind: sel(['Mission', 'Value', 'Setting'], ['blue', 'green', 'gray']) },
   },
+  routines: {
+    title: 'Routines',
+    fields: {
+      title: { prop: 'Name', kind: 'title' },
+      anchor: { prop: 'Anchor cue', kind: 'text' },
+      start: { prop: 'Start time', kind: 'text' },
+      order: { prop: 'Order', kind: 'number' },
+    },
+    extra: {},
+  },
+  habits: {
+    title: 'Habits',
+    fields: {
+      title: { prop: 'Name', kind: 'title' },
+      roleId: { prop: 'Role', kind: 'relation', to: 'roles' },
+      goalId: { prop: 'Goal', kind: 'relation', to: 'goals' },
+      routineId: { prop: 'Routine', kind: 'relation', to: 'routines' },
+      order: { prop: 'Order', kind: 'number' },
+      cueTime: { prop: 'Cue time', kind: 'text' },
+      cuePlace: { prop: 'Cue place', kind: 'text' },
+      twoMinute: { prop: 'Two-minute version', kind: 'text' },
+      full: { prop: 'Full version', kind: 'text' },
+      level: { prop: 'Level', kind: 'select', map: { two_minute: 'Two-minute', full: 'Full' } },
+      pairWith: { prop: 'Pair it with', kind: 'text' },
+      frequency: { prop: 'Frequency', kind: 'select', map: { daily: 'Daily', weekdays: 'Weekdays' } },
+      status: { prop: 'Status', kind: 'select', map: { active: 'Active', retired: 'Retired' } },
+      log: { prop: 'Done on', kind: 'dates' },
+    },
+    extra: {
+      Level: sel(['Two-minute', 'Full'], ['green', 'blue']),
+      Frequency: sel(['Daily', 'Weekdays'], ['blue', 'purple']),
+      Status: sel(['Active', 'Retired'], ['green', 'gray']),
+    },
+  },
 };
 
 /** Defaults applied when a Notion row leaves a field empty. */
 const DEFAULTS: Partial<Record<CollectionName, Record<string, unknown>>> = {
   items: { status: 'inbox', notes: '', waitingOn: '' },
   projects: { status: 'active', outcome: '' },
-  roles: { sphere: 'work', purpose: '', sharpenTheSaw: false, order: 0 },
+  roles: { sphere: 'work', purpose: '', sharpenTheSaw: false, order: 0, identity: '' },
   goals: { status: 'active', measure: '' },
   reviews: { minutes: 0, notes: '' },
   compass: { kind: 'setting', text: '', order: 0 },
+  routines: { anchor: '', start: '', order: 0 },
+  habits: { order: 0, cueTime: '', cuePlace: '', twoMinute: '', full: '', level: 'two_minute', pairWith: '', frequency: 'daily', status: 'active', log: [] },
 };
 
 /** Notion property definition used when creating or repairing a database. */
@@ -128,7 +165,7 @@ export function propertySpec(c: CollectionName, dataSourceIds: Partial<Record<Co
   const out: Spec = {};
   for (const f of Object.values(SCHEMA[c].fields)) {
     if (f.kind === 'title') out[f.prop] = { title: {} };
-    else if (f.kind === 'text') out[f.prop] = { rich_text: {} };
+    else if (f.kind === 'text' || f.kind === 'dates') out[f.prop] = { rich_text: {} };
     else if (f.kind === 'number') out[f.prop] = { number: {} };
     else if (f.kind === 'checkbox') out[f.prop] = { checkbox: {} };
     else if (f.kind === 'date') out[f.prop] = { date: {} };
@@ -164,6 +201,12 @@ export function fromPage<C extends CollectionName>(c: C, page: any): Entity {
         break;
       case 'text':
         v = plain(p.rich_text);
+        break;
+      case 'dates':
+        v = plain(p.rich_text)
+          .split(/[\s,]+/)
+          .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+          .sort();
         break;
       case 'number':
         v = p.number;
@@ -210,6 +253,9 @@ export function toProperties(c: CollectionName, patch: Record<string, unknown>):
         break;
       case 'text':
         out[f.prop] = { rich_text: chunks(String(v ?? '')) };
+        break;
+      case 'dates':
+        out[f.prop] = { rich_text: chunks([...new Set((v as string[]) ?? [])].sort().join(', ')) };
         break;
       case 'number':
         out[f.prop] = { number: v ?? null };

@@ -7,6 +7,8 @@ import { CONTEXTS, type Context, type Energy } from '../../core/types';
 import { setSetting, update } from '../../client/store';
 import { Chip, Empty, ItemRow, Meter, Seg, Sheet, Tip } from '../components';
 import { celebrate, go, useSettings, useSnap, useToday, type Route } from '../hooks';
+import { doneOn, habitStreak, routinesToday } from '../../core/habits';
+import { HabitCheck, NewHabit } from './Habits';
 
 export function Today() {
   const snap = useSnap();
@@ -61,6 +63,9 @@ export function Today() {
           ))}
         </ul>
       )}
+
+      <RoutineStrip />
+      <HabitInvite />
 
       {!morningDone ? (
         <Morning />
@@ -268,5 +273,71 @@ function Shutdown({ open, onClose }: { open: boolean; onClose: () => void }) {
         </button>
       </div>
     </Sheet>
+  );
+}
+
+/** The routine due now, one tap per habit. Finishing one shows the next. */
+function RoutineStrip() {
+  const snap = useSnap();
+  const t = useToday();
+  const groups = routinesToday(snap.routines, snap.habits, t);
+  if (!groups.length) return null;
+  const [cur, ...rest] = groups;
+  const allDone = groups.every((g) => !g.left);
+  const missed = cur.habits.filter((h) => !doneOn(h, t) && habitStreak(h, t).missedLast);
+  return (
+    <section className="routine-strip" aria-label="Routines today">
+      <div className="rs-head">
+        <div>
+          <h2>{allDone ? 'All routines done today' : cur.routine?.title ?? 'Habits'}</h2>
+          {!allDone && cur.routine?.anchor && <p className="hint">{cur.routine.anchor}</p>}
+          {missed.length > 0 && <p className="hint">Missed once yesterday. Never miss twice: get back on track today.</p>}
+        </div>
+        <button className="ghost small" onClick={() => go('habits')}>
+          All habits
+        </button>
+      </div>
+      {!allDone && (
+        <div className="rs-habits">
+          {cur.habits.map((h) => (
+            <HabitCheck key={h.id} h={h} />
+          ))}
+        </div>
+      )}
+      {rest.some((g) => g.left) && (
+        <p className="hint">
+          Later:{' '}
+          {rest
+            .filter((g) => g.left)
+            .map((g) => `${g.routine?.title ?? 'Other habits'} (${g.left})`)
+            .join(' · ')}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** After the first weekly review: invite one habit, stacked on a routine. */
+function HabitInvite() {
+  const snap = useSnap();
+  const s = useSettings();
+  const [open, setOpen] = useState(false);
+  if (s.habitInviteDismissed || snap.habits.length || !snap.reviews.length) return null;
+  return (
+    <section className="invite">
+      <div>
+        <h2>Ready for your first habit?</h2>
+        <p>You have run a weekly review, so the GTD basics are in place. Now add one small habit to a routine you already have. Two minutes a day is enough to start.</p>
+      </div>
+      <div className="row-actions">
+        <button className="primary" onClick={() => setOpen(true)}>
+          Add my first habit
+        </button>
+        <button className="ghost" onClick={() => setSetting('habitInviteDismissed', true)}>
+          Not now
+        </button>
+      </div>
+      <NewHabit open={open} onClose={() => setOpen(false)} first />
+    </section>
   );
 }

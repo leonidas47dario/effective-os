@@ -7,11 +7,14 @@ import { PHASES, REVIEW_STEPS, type ReviewPanel } from '../../core/review';
 import { isNextAction, projectHealth, q2Share, reviewStreak } from '../../core/rules';
 import { create } from '../../client/store';
 import { Empty, Header, ItemRow, Meter, Tip } from '../components';
-import { celebrate, go, useSettings, useSnap, useToday } from '../hooks';
+import { celebrate, go, toast, useSettings, useSnap, useToday } from '../hooks';
 import { Clarify } from './Clarify';
 import { GoalsList, Mission } from './Compass';
 import { RocksPlanner } from './Plan';
 import { CaptureField } from '../Capture';
+import { activeHabits, completionRate, currentVersion, habitStreak, overallTrend, shouldStepUp } from '../../core/habits';
+import { update } from '../../client/store';
+import { Dots, Trend } from './Habits';
 
 const SESSION_KEY = 'effective-os:review';
 
@@ -84,9 +87,10 @@ export function Review() {
     setSession(null);
     const streak = reviewStreak([...snap.reviews, newReview({ date: toISODate() })], t);
     const inviteMission = snap.reviews.length + 1 >= 2 && !snap.compass.some((c) => c.kind === 'mission' && c.text);
+    const inviteHabit = !snap.habits.length;
     celebrate(
       'Review complete',
-      `${streak} week streak, in ${minutes} minutes. Your system is current and your week is planned.${inviteMission ? ' Next: try drafting your mission statement in Compass.' : ''}`,
+      `${streak} week streak, in ${minutes} minutes. Your system is current and your week is planned.${inviteMission ? ' Next: try drafting your mission statement in Compass.' : inviteHabit ? ' Next: your first habit is waiting on Today.' : ''}`,
     );
     go(inviteMission ? 'compass' : 'today');
   };
@@ -261,9 +265,58 @@ function Panel({ panel }: { panel: ReviewPanel }) {
         </div>
       );
     }
+    case 'habits':
+      return <Scorecard />;
     default:
       return null;
   }
+}
+
+function Scorecard() {
+  const snap = useSnap();
+  const t = useToday();
+  const hs = activeHabits(snap.habits);
+  if (!hs.length) return <Empty title="No habits yet">Once the GTD basics feel easy, add one small habit from the Habits screen.</Empty>;
+  return (
+    <div className="panel">
+      <div className="trend-card">
+        <span className="hint">Average completion, last 12 weeks</span>
+        <Trend values={overallTrend(hs, t)} label="Average completion by week" />
+      </div>
+      <ul className="scorecard">
+        {hs.map((h) => {
+          const rate = completionRate(h, addDays(t, -7), addDays(t, -1));
+          const st = habitStreak(h, t);
+          const verdict = rate === null ? '' : rate >= 0.8 ? 'On track' : rate >= 0.5 ? 'Wobbling' : 'Slipping';
+          return (
+            <li key={h.id}>
+              <div className="sc-top">
+                <strong>{currentVersion(h)}</strong>
+                <span className="hint">
+                  {rate === null ? 'New this week' : `${Math.round(rate * 100)}% in the last 7 days · ${verdict}`} · {st.streak} day streak
+                </span>
+              </div>
+              <Dots h={h} days={14} />
+              <div className="row-actions">
+                <button className="small" onClick={() => toast(`Keeping: ${currentVersion(h)}`)}>
+                  Keep
+                </button>
+                <button className="small" disabled={h.level === 'two_minute'} onClick={() => update('habits', h.id, { level: 'two_minute' })}>
+                  Shrink to two minutes
+                </button>
+                <button className={`small ${shouldStepUp(h, t) ? 'primary' : ''}`} disabled={h.level === 'full' || !h.full} onClick={() => update('habits', h.id, { level: 'full' })}>
+                  Step up
+                </button>
+                <button className="small ghost danger" onClick={() => update('habits', h.id, { status: 'retired' })}>
+                  Retire
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 function PanelList({ items, empty, check = true }: { items: import('../../core/types').Item[]; empty: string; check?: boolean }) {

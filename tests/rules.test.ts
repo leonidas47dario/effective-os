@@ -53,12 +53,15 @@ describe('engage shortlist', () => {
 });
 
 describe('streaks and Q2 share', () => {
-  it('counts weekly review streaks', () => {
+  it('weekly review streaks survive one skipped week, not two', () => {
     const r = [newReview({ date: addDays(T, -1) }), newReview({ date: addDays(T, -8) }), newReview({ date: addDays(T, -22) })];
-    expect(reviewStreak(r, T)).toBe(2);
+    expect(reviewStreak(r, T)).toBe(3);
+    const r2 = [newReview({ date: addDays(T, -1) }), newReview({ date: addDays(T, -29) })];
+    expect(reviewStreak(r2, T)).toBe(1);
   });
-  it('counts daily shutdown streaks', () => {
-    expect(dayStreak([addDays(T, -1), addDays(T, -2), addDays(T, -4)], T)).toBe(2);
+  it('daily shutdown streaks never miss twice', () => {
+    expect(dayStreak([addDays(T, -1), addDays(T, -2), addDays(T, -4)], T)).toBe(3);
+    expect(dayStreak([addDays(T, -1), addDays(T, -4)], T)).toBe(1);
   });
   it('computes Q2 share of completed work', () => {
     const items = [newItem({ status: 'done', completedAt: T, bigRockWeek: T }), newItem({ status: 'done', completedAt: T })];

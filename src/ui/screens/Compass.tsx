@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { newCompass, newGoal, newRole } from '../../core/factory';
 import { goalProgress, goalStalled } from '../../core/rules';
+import { currentVersion, identityVotes } from '../../core/habits';
 import type { Goal, Role, Sphere } from '../../core/types';
 import { checkpoint, create, remove, undo, update } from '../../client/store';
 import { Chip, Header, Seg, Tip } from '../components';
@@ -89,6 +90,7 @@ function RoleCard({ role }: { role: Role }) {
         <div className="form">
           <input id={`rt-${role.id}`} aria-label="Role name" value={role.title} onChange={(e) => set({ title: e.target.value })} />
           <input id={`rp-${role.id}`} aria-label="Purpose" placeholder="One-line purpose" value={role.purpose} onChange={(e) => set({ purpose: e.target.value })} />
+          <input id={`ri-${role.id}`} aria-label="Identity" placeholder={`Identity: I am ${role.title ? `a ${role.title.toLowerCase()} who` : 'someone who'}…`} value={role.identity} onChange={(e) => set({ identity: e.target.value })} />
           <Seg<Sphere>
             label="Sphere"
             value={role.sphere}
@@ -123,6 +125,13 @@ function RoleCard({ role }: { role: Role }) {
           <h3>{role.title}</h3>
           <Chip tone={role.sphere === 'work' ? 'q2' : 'rock'}>{role.sphere === 'work' ? 'Work' : 'Personal'}</Chip>
           {role.purpose && <p>{role.purpose}</p>}
+          {role.identity ? (
+            <p className="identity">
+              “{role.identity}” <span>{identityVotes(role, snap.habits)} votes in 30 days</span>
+            </p>
+          ) : (
+            <p className="identity muted">Add an identity: who do you want to be in this role?</p>
+          )}
         </button>
       )}
       <GoalsList roleId={role.id} goals={goals} />
@@ -137,7 +146,8 @@ export function GoalsList({ roleId, goals }: { roleId: string; goals: Goal[] }) 
     <div className="goals">
       <ul>
         {goals.map((g) => {
-          const stalled = goalStalled(g, snap.projects);
+          const stalled = goalStalled(g, snap.projects, snap.habits);
+          const habits = snap.habits.filter((h) => h.goalId === g.id && h.status === 'active');
           const pct = Math.round(goalProgress(g, snap) * 100);
           return (
             <li key={g.id} className="goal">
@@ -152,7 +162,14 @@ export function GoalsList({ roleId, goals }: { roleId: string; goals: Goal[] }) 
                 <span className="mini-bar" aria-label={`${pct}% of linked projects done`}>
                   <span style={{ width: `${pct}%` }} />
                 </span>
-                {stalled ? <Chip tone="late">No active project</Chip> : <Chip>{snap.projects.filter((p) => p.goalId === g.id && p.status === 'active').length} active</Chip>}
+                {stalled ? (
+                  <Chip tone="late">No project or habit</Chip>
+                ) : (
+                  <>
+                    <Chip>{snap.projects.filter((p) => p.goalId === g.id && p.status === 'active').length} projects</Chip>
+                    <Chip tone="q2">{habits.length} habits</Chip>
+                  </>
+                )}
                 <select
                   aria-label="Goal status"
                   id={`gs-${g.id}`}
@@ -164,6 +181,7 @@ export function GoalsList({ roleId, goals }: { roleId: string; goals: Goal[] }) 
                   <option value="dropped">Dropped</option>
                 </select>
               </div>
+              {habits.length > 0 && <p className="goal-habits">Habits: {habits.map((h) => currentVersion(h)).join(' · ')}</p>}
             </li>
           );
         })}
@@ -191,7 +209,7 @@ function Horizons() {
     ['40,000 ft', 'Vision', `${snap.compass.filter((c) => c.kind === 'value').length} values`],
     ['30,000 ft', 'Goals (1 to 3 years)', `${snap.goals.filter((g) => g.status === 'active').length} active goals`],
     ['20,000 ft', 'Areas of focus (roles)', `${snap.roles.length} roles`],
-    ['10,000 ft', 'Projects', `${snap.projects.filter((p) => p.status === 'active').length} active projects`],
+    ['10,000 ft', 'Projects and habits', `${snap.projects.filter((p) => p.status === 'active').length} active projects, ${snap.habits.filter((h) => h.status === 'active').length} habits`],
     ['Runway', 'Next actions', `${snap.items.filter((i) => i.status === 'next').length} next actions`],
   ];
   return (

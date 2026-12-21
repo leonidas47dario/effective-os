@@ -1,12 +1,13 @@
 # Effective OS
 
-A calm, fast task system that runs **GTD every day** and the **7 Habits every week**, with **Notion** as its long-term store.
+A calm, fast task system that runs **GTD every day**, the **7 Habits every week**, and **Atomic Habits** for the routines in between, with **Notion** as its long-term store.
 
 - **Capture** anything in under three seconds (press `N` anywhere, or add a row in Notion).
 - **Clarify** one item at a time with GTD's decision tree and the two-minute rule.
 - **Engage** from a Today list that puts big rocks first, filtered by context, time and energy.
 - **Plan** the week by role with Covey's big rocks, and see your work on the urgent/important **Matrix**.
-- **Review** weekly with a guided, one-hour walkthrough that ends in a planned week.
+- **Build habits** with Atomic Habits' four laws: routines of stacked habits, each with a cue, a two-minute version, an optional pairing, a dot tracker and never-miss-twice streaks. Today shows the routine that is due now, one tap per habit.
+- **Review** weekly with a guided, one-hour walkthrough that ends in a planned week and a habit scorecard.
 - **Onboarding** teaches all of it in about 15 minutes, on your own real stuff.
 
 Phase 2 adds an MCP server, so any LLM can run the system through the same API.
@@ -15,7 +16,8 @@ Phase 2 adds an MCP server, so any LLM can run the system through the same API.
 
 ```
 src/core/      Domain model and the method's rules (quadrants, project health,
-               shortlist, streaks, weekly review steps). Shared by every client.
+               shortlist, never-miss-twice streaks, habits, weekly review steps).
+               Shared by every client.
 src/client/    Local-first store: instant UI, offline capture, write queue with
                retries, temp-id swap, 1-minute pull from Notion, merge by edit time.
 src/ui/        React screens (Today, Inbox, Clarify, Next, Projects, Waiting,
@@ -31,11 +33,13 @@ Why these choices: the API is stateless (each user's Notion token rides in an en
 
 ## Notion
 
-The app keeps six databases under one Notion page: **Items, Projects, Roles, Goals, Reviews, Compass**. It finds them by name, creates any that are missing, and adds missing properties, so it is safe to run on a fresh page or an existing setup.
+The app keeps eight databases under one Notion page: **Items, Projects, Roles, Goals, Reviews, Compass, Routines, Habits**. It finds them by name, creates any that are missing, and adds missing properties, so it is safe to run on a fresh page or an existing setup.
 
 - A row added to **Items** with an empty **Status** shows up in the app's Inbox.
 - Roles carry a **Sphere** (Work or Personal), which drives the Work/Personal switch.
 - Mission, values and app settings are rows in **Compass**, so they sync too.
+- Each habit's check-ins are a comma-separated date list in its **Done on** property (one row per habit, not per day, to keep Notion API calls low).
+- Roles carry an **Identity** statement; every habit check-off counts as a vote for it.
 - Reference material stays as plain Notion pages.
 
 ## Run it
@@ -68,4 +72,4 @@ Import the repo in Vercel, add the environment variables above, and deploy. `ver
 
 ## Keyboard
 
-`N` capture · `G` then `T/I/N/P/W/M/R/C/S/L` to jump · `Y`/`N` in Clarify · `Esc` closes · `?` opens the guide.
+`N` capture · `G` then `T/I/N/P/W/M/H/R/C/S/L` to jump · `Y`/`N` in Clarify · `Esc` closes · `?` opens the guide.

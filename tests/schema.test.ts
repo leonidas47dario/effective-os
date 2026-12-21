@@ -19,4 +19,11 @@ describe('Notion mapping', () => {
     const back: any = fromPage('items', page);
     expect([back.status, back.quadrant, back.due, back.projectId, back.energy]).toEqual(['next', 2, '2026-12-24', 'abc', 'low']);
   });
+  it('stores habit check-ins as a sorted, de-duplicated date list', () => {
+    const props = toProperties('habits', { log: ['2026-12-20', '2026-12-18', '2026-12-20'] });
+    expect(props['Done on'].rich_text[0].text.content).toBe('2026-12-18, 2026-12-20');
+    const back: any = fromPage('habits', { id: 'h', created_time: 'c', last_edited_time: 'u', properties: { 'Done on': { rich_text: [{ plain_text: '2026-12-20, junk, 2026-12-18' }] } } });
+    expect(back.log).toEqual(['2026-12-18', '2026-12-20']);
+    expect(back.level).toBe('two_minute');
+  });
 });

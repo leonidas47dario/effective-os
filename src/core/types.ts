@@ -78,6 +78,8 @@ export interface Role extends Base {
   purpose: string;
   sharpenTheSaw: boolean;
   order: number;
+  /** Atomic Habits: who you want to be in this role ("I am an analyst who..."). */
+  identity: string;
 }
 
 export type GoalStatus = 'active' | 'achieved' | 'dropped';
@@ -98,6 +100,44 @@ export interface Review extends Base {
   notes: string;
 }
 
+// ---- Atomic Habits ------------------------------------------------------
+
+export type HabitLevel = 'two_minute' | 'full';
+export type HabitFrequency = 'daily' | 'weekdays';
+export type HabitStatus = 'active' | 'retired';
+
+/** A repeated behaviour. Check-ins are kept on the habit as a list of dates. */
+export interface Habit extends Base {
+  title: string;
+  roleId: string | null;
+  goalId: string | null;
+  routineId: string | null;
+  /** Position in its routine's stack ("after X, I will..."). */
+  order: number;
+  /** Implementation intention: "I will [habit] at [time] in [place]". */
+  cueTime: string; // 'HH:MM' or ''
+  cuePlace: string;
+  twoMinute: string;
+  full: string;
+  level: HabitLevel;
+  /** Temptation bundling: "only while I...". */
+  pairWith: string;
+  frequency: HabitFrequency;
+  status: HabitStatus;
+  /** Dates (YYYY-MM-DD) the habit was done. */
+  log: ISODate[];
+}
+
+/** An ordered stack of habits that run together (Morning, Shutdown...). */
+export interface Routine extends Base {
+  title: string;
+  /** The anchor cue that starts the stack, e.g. "After my morning coffee". */
+  anchor: string;
+  /** Rough start time, 'HH:MM', used to show the routine that is due next. */
+  start: string;
+  order: number;
+}
+
 /** Mission, values and settings, stored as rows so Notion can edit them too. */
 export type CompassKind = 'mission' | 'value' | 'setting';
 export interface CompassEntry extends Base {
@@ -114,9 +154,12 @@ export interface Collections {
   goals: Goal;
   reviews: Review;
   compass: CompassEntry;
+  routines: Routine;
+  habits: Habit;
 }
 export type CollectionName = keyof Collections;
-export const COLLECTIONS: CollectionName[] = ['roles', 'goals', 'projects', 'items', 'reviews', 'compass'];
+/** Dependency order: a relation's target comes before it. */
+export const COLLECTIONS: CollectionName[] = ['roles', 'goals', 'projects', 'items', 'reviews', 'compass', 'routines', 'habits'];
 
 export type Entity = Collections[CollectionName];
 
@@ -127,6 +170,8 @@ export interface Snapshot {
   goals: Goal[];
   reviews: Review[];
   compass: CompassEntry[];
+  routines: Routine[];
+  habits: Habit[];
 }
 
 export const emptySnapshot = (): Snapshot => ({
@@ -136,6 +181,8 @@ export const emptySnapshot = (): Snapshot => ({
   goals: [],
   reviews: [],
   compass: [],
+  routines: [],
+  habits: [],
 });
 
 /** User settings, stored as Compass "setting" rows. */
@@ -154,6 +201,8 @@ export interface Settings {
   todayEnergy: Energy;
   todayMinutes: number;
   waitingNudgeDays: number;
+  /** The first-habit invitation was dismissed. */
+  habitInviteDismissed: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -169,4 +218,5 @@ export const DEFAULT_SETTINGS: Settings = {
   todayEnergy: 'medium',
   todayMinutes: 60,
   waitingNudgeDays: 7,
+  habitInviteDismissed: false,
 };

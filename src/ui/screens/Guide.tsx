@@ -20,12 +20,17 @@ const ENTRIES: { screen: string; route: Route; idea: string; source: string; tex
   { screen: 'Roles', route: 'compass', idea: 'Roles = areas of focus', source: '7 Habits + GTD', text: 'The parts of life you are responsible for, each Work or Personal. The sphere switch shows one side or both.' },
   { screen: 'Self role', route: 'plan', idea: 'Habit 7, Sharpen the saw', source: '7 Habits', text: 'Renewal in four dimensions: physical, mental, social and emotional, spiritual. One rock a week.' },
   { screen: 'Q2 meter', route: 'today', idea: 'Quadrant II share', source: '7 Habits', text: 'The share of finished work that was important but not urgent, against your 50% target.' },
+  { screen: 'Habits', route: 'habits', idea: 'The four laws of behaviour change', source: 'Atomic Habits', text: 'Make it obvious (a cue and a routine), attractive (pair it with something you enjoy), easy (a two-minute version) and satisfying (a dot for every day).' },
+  { screen: 'Routines', route: 'habits', idea: 'Habit stacking', source: 'Atomic Habits', text: '"After I pour my coffee, I will read one page." Habits chain into routines, and Today shows the routine that is due now.' },
+  { screen: 'Streaks', route: 'habits', idea: 'Never miss twice', source: 'Atomic Habits', text: 'Missing once is an accident; missing twice is the start of a new habit. Every streak here survives one miss.' },
+  { screen: 'Role identity', route: 'compass', idea: 'Identity-based habits', source: 'Atomic Habits', text: 'Decide who you want to be in each role. Every check-off is a vote for that identity, counted on the role card.' },
+  { screen: 'Review scorecard', route: 'review', idea: 'Habit scorecard', source: 'Atomic Habits', text: 'Each week: keep a habit, shrink it to two minutes, step it up, or retire it. Systems beat goals.' },
   { screen: 'Notion', route: 'preferences', idea: 'One trusted system', source: 'GTD', text: 'Notion is the long-term store. Edits sync both ways; reference material lives as plain Notion pages.' },
 ];
 
 const KEYS = [
   ['N', 'Capture'],
-  ['G then T / I / N / P / W / M / R', 'Go to Today, Inbox, Next, Projects, Waiting, Matrix, Review'],
+  ['G then T / I / N / P / W / M / H / R', 'Go to Today, Inbox, Next, Projects, Waiting, Matrix, Habits, Review'],
   ['Y / N', 'Answer yes or no in Clarify'],
   ['Esc', 'Close a sheet or leave the capture bar'],
   ['?', 'This guide'],
@@ -36,7 +41,7 @@ export function Guide() {
   const list = ENTRIES.filter((e) => !q || `${e.screen} ${e.idea} ${e.text} ${e.source}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="screen">
-      <Header title="How this works" sub="Each screen, and the idea from the books behind it.">
+      <Header title="How this works" sub="Each screen, and the idea from GTD, the 7 Habits or Atomic Habits behind it.">
         <button className="ghost" onClick={() => setSetting('onboarded', false)}>
           Replay onboarding
         </button>

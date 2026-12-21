@@ -38,6 +38,7 @@ export const ROUTES = [
   'someday',
   'matrix',
   'plan',
+  'habits',
   'review',
   'compass',
   'guide',

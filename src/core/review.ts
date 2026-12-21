@@ -12,7 +12,8 @@ export type ReviewPanel =
   | 'compass'
   | 'goals'
   | 'plan'
-  | 'q2';
+  | 'q2'
+  | 'habits';
 
 export interface ReviewStep {
   id: string;
@@ -146,5 +147,13 @@ export const REVIEW_STEPS: ReviewStep[] = [
     how: 'Your Quadrant II share last week, against your target.',
     why: 'Effective people live in Quadrant II: important, not urgent. Watching the share week to week is how it grows.',
     panel: 'q2',
+  },
+  {
+    id: 'habits',
+    phase: 3,
+    title: 'Score your habits',
+    how: 'For each habit: keep it, shrink it to the two-minute version, step it up, or retire it.',
+    why: 'Atomic Habits: you do not rise to the level of your goals, you fall to the level of your systems. A habit that keeps slipping is too big; make it smaller rather than quitting.',
+    panel: 'habits',
   },
 ];
