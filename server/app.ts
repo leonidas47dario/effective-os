@@ -85,7 +85,8 @@ app.post('/setup', async (c) => {
 
 async function store(c: any): Promise<NotionStore> {
   const s = await requireSession(c);
-  if (!s.ds) {
+  // Reconnect when the session predates a collection (e.g. Habits was added).
+  if (!s.ds || COLLECTIONS.some((c) => !s.ds![c])) {
     if (!s.rootPageId) throw new NotionError(409, 'setup_required', 'Choose a Notion page for the app first');
     s.ds = await NotionStore.connect(new Notion(s.token), s.rootPageId);
     await writeSession(c, s);

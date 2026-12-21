@@ -47,7 +47,13 @@ function load(): State {
   const base: State = { snap: emptySnapshot(), mode: null, queue: [], lastSync: null, lastFull: null, status: 'idle', error: null };
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...base, ...JSON.parse(raw), status: 'idle', error: null };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // Older saves lack newer collections and fields: fill them in.
+      const snap = { ...emptySnapshot(), ...saved.snap };
+      snap.roles = snap.roles.map((r: any) => ({ identity: '', ...r }));
+      return { ...base, ...saved, snap, status: 'idle', error: null };
+    }
   } catch {
     /* storage may be unavailable */
   }
