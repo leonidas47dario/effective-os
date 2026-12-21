@@ -41,7 +41,7 @@ export const ROUTES = [
   'review',
   'compass',
   'guide',
-  'settings',
+  'preferences',
 ] as const;
 export type Route = (typeof ROUTES)[number];
 

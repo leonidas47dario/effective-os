@@ -107,12 +107,16 @@ export function Settings() {
         <h2 className="sec">Your data</h2>
         <p className="hint">Everything is yours. Export it any time.</p>
         <div className="row-actions">
-          <button className="small" onClick={() => download('effective-os.json', JSON.stringify(snap, null, 2), 'application/json')}>
-            Download JSON
-          </button>
-          <button className="small" onClick={() => download('effective-os-items.csv', toCSV(snap), 'text/csv')}>
-            Download CSV
-          </button>
+          {!__DEMO__ && (
+            <>
+              <button className="small" onClick={() => download('effective-os.json', JSON.stringify(snap, null, 2), 'application/json')}>
+                Download JSON
+              </button>
+              <button className="small" onClick={() => download('effective-os-items.csv', toCSV(snap), 'text/csv')}>
+                Download CSV
+              </button>
+            </>
+          )}
           <button className="small ghost" onClick={() => copy(JSON.stringify(snap, null, 2))}>
             Copy JSON
           </button>

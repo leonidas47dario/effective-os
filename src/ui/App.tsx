@@ -30,7 +30,7 @@ const SCREENS: Record<Route, () => React.ReactElement> = {
   review: Review,
   compass: Compass,
   guide: Guide,
-  settings: Settings,
+  preferences: Settings,
 };
 
 const NAV: { group: string; items: { route: Route; label: string }[] }[] = [
@@ -58,7 +58,7 @@ const NAV: { group: string; items: { route: Route; label: string }[] }[] = [
     items: [
       { route: 'compass', label: 'Compass' },
       { route: 'guide', label: 'How this works' },
-      { route: 'settings', label: 'Settings' },
+      { route: 'preferences', label: 'Settings' },
     ],
   },
 ];
@@ -199,7 +199,7 @@ function SyncState() {
   const q = useStore((x) => x.queue.length);
   const label = mode !== 'notion' ? 'Saved on this device' : status === 'offline' ? 'Offline, will sync' : status === 'error' ? 'Sync problem' : q || status === 'syncing' ? 'Syncing with Notion' : 'Synced with Notion';
   return (
-    <a href="#settings" className={`sync ${status}`} title={label}>
+    <a href="#preferences" className={`sync ${status}`} title={label}>
       <span className="sync-dot" aria-hidden />
       {label}
     </a>

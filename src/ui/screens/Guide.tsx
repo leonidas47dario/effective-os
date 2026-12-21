@@ -20,7 +20,7 @@ const ENTRIES: { screen: string; route: Route; idea: string; source: string; tex
   { screen: 'Roles', route: 'compass', idea: 'Roles = areas of focus', source: '7 Habits + GTD', text: 'The parts of life you are responsible for, each Work or Personal. The sphere switch shows one side or both.' },
   { screen: 'Self role', route: 'plan', idea: 'Habit 7, Sharpen the saw', source: '7 Habits', text: 'Renewal in four dimensions: physical, mental, social and emotional, spiritual. One rock a week.' },
   { screen: 'Q2 meter', route: 'today', idea: 'Quadrant II share', source: '7 Habits', text: 'The share of finished work that was important but not urgent, against your 50% target.' },
-  { screen: 'Notion', route: 'settings', idea: 'One trusted system', source: 'GTD', text: 'Notion is the long-term store. Edits sync both ways; reference material lives as plain Notion pages.' },
+  { screen: 'Notion', route: 'preferences', idea: 'One trusted system', source: 'GTD', text: 'Notion is the long-term store. Edits sync both ways; reference material lives as plain Notion pages.' },
 ];
 
 const KEYS = [
