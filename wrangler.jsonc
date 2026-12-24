@@ -5,6 +5,8 @@
   // without --env cannot quietly talk to the wrong one.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "effective-os",
+  // Not a secret. Named here so the deploy token needs no account-wide read access.
+  "account_id": "4c73038eafb05b96ed7125aeeca9cfff",
   "main": "server/worker.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
