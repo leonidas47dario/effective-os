@@ -3,4 +3,7 @@ dist
 dist-demo
 .env
 .env.local
-.vercel
+.dev.vars
+.wrangler
+wrangler.deploy.json
+.secrets.json

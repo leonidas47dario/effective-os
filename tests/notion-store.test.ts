@@ -43,7 +43,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('NotionStore', () => {
   it('creates all eight databases with relations pointing at earlier ones', async () => {
     const f = fakeNotion();
-    const ds = await NotionStore.connect(new Notion('t'), 'root');
+    const ds = await NotionStore.connect(new Notion('t', 0), 'root');
     expect(Object.keys(ds).sort()).toEqual(['compass', 'goals', 'habits', 'items', 'projects', 'reviews', 'roles', 'routines']);
     const habits = Object.values(f.dbs).find((d) => d.title === 'Habits')!;
     expect(habits.props.Routine.relation.data_source_id).toBe(ds.routines);
@@ -55,7 +55,7 @@ describe('NotionStore', () => {
 
   it('reuses existing databases on reconnect and round-trips an item', async () => {
     const f = fakeNotion();
-    const notion = new Notion('t');
+    const notion = new Notion('t', 0);
     const ds = await NotionStore.connect(notion, 'root');
     const created = f.calls.filter((c) => c.path === '/databases' && c.method === 'POST').length;
     await NotionStore.connect(notion, 'root');

@@ -1,0 +1,29 @@
+{
+  // Two fully separate tiers: own Worker, own URL, own database, own secrets.
+  // Deploy with scripts/deploy.mjs, which creates each tier's database on first
+  // run and fills in its id. There is no top-level tier on purpose, so a deploy
+  // without --env cannot quietly talk to the wrong one.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "effective-os",
+  // Not a secret. Named here so the deploy token needs no account-wide read access.
+  "account_id": "4c73038eafb05b96ed7125aeeca9cfff",
+  "main": "server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "env": {
+    "uat": {
+      "name": "effective-os-uat",
+      "vars": { "TIER": "uat" },
+      "d1_databases": [{ "binding": "DB", "database_name": "effective-os-uat", "database_id": "local-uat", "migrations_dir": "migrations" }]
+    },
+    "production": {
+      "name": "effective-os",
+      "vars": { "TIER": "production" },
+      "d1_databases": [{ "binding": "DB", "database_name": "effective-os-production", "database_id": "local-production", "migrations_dir": "migrations" }]
+    }
+  }
+}

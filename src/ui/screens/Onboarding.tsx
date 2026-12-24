@@ -1,11 +1,13 @@
 // Onboarding: learn the method by doing it on your own stuff, in about 15
 // minutes. Ends with an empty head and a planned week. Every step skippable.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { newRole } from '../../core/factory';
 import { shortlist } from '../../core/rules';
 import { CONTEXTS, type Context, type Energy } from '../../core/types';
-import { api, create, getState, pull, remove, replaceSnapshot, setMode, setSetting, useStore } from '../../client/store';
+import { STEP_KEY, create, getState, importSnapshot, remove, replaceSnapshot, setMode, setSetting, useStore } from '../../client/store';
 import { sampleSnapshot } from '../../client/sample';
+import { signIn, useAccount } from '../../client/account';
+import { GoogleMark, TierBadge } from '../Account';
 import { Chip, ItemRow, Seg } from '../components';
 import { celebrate, go, useSettings, useSnap, useToday } from '../hooks';
 import { CaptureField } from '../Capture';
@@ -31,8 +33,6 @@ const SWEEP = [
   { area: 'Health and self', prompts: 'Appointments, exercise, sleep, things you want to learn.' },
   { area: 'Someday', prompts: 'Trips, hobbies, big ideas. Anything that pulls at you, even if not now.' },
 ];
-
-const STEP_KEY = 'effective-os:onboarding-step';
 
 export function Onboarding() {
   const [step, setStepRaw] = useState<number>(() => {
@@ -70,7 +70,7 @@ export function Onboarding() {
     <div className="onboarding">
       <header className="ob-head">
         <div className="brand">
-          <Logo /> Effective OS
+          <Logo /> Effective OS <TierBadge />
         </div>
         {step > 0 && (
           <>
@@ -131,17 +131,8 @@ export function Logo() {
 // ---- Step 0: welcome and where your data lives ---------------------------
 
 function Welcome({ onStart, hasMode }: { onStart: () => void; hasMode: boolean }) {
-  const [server, setServer] = useState<{ mode: string; connected: boolean; ready: boolean } | null>(null);
-  const [pages, setPages] = useState<{ id: string; title: string }[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-
-  useEffect(() => {
-    if (__DEMO__) return;
-    api('GET', '/session')
-      .then(setServer)
-      .catch(() => setServer(null));
-  }, []);
+  const { user, google, notice } = useAccount();
+  const empty = useStore((s) => s.snap.items.length + s.snap.roles.length === 0);
 
   const local = (sample: boolean) => {
     if (sample) replaceSnapshot(sampleSnapshot());
@@ -149,65 +140,40 @@ function Welcome({ onStart, hasMode }: { onStart: () => void; hasMode: boolean }
     onStart();
   };
 
-  const finishSetup = async (rootPageId?: string) => {
-    setBusy(true);
-    setErr('');
-    try {
-      if (rootPageId) await api('POST', '/setup', { rootPageId });
-      setMode('notion');
-      await pull(true);
-      onStart();
-    } catch (e: any) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const connect = async () => {
-    if (!server) return;
-    if (!server.connected && server.mode === 'oauth') {
-      location.href = '/api/auth/notion/start';
-      return;
-    }
-    if (server.ready) return finishSetup();
-    setBusy(true);
-    try {
-      setPages(await api('GET', '/notion/pages'));
-    } catch (e: any) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const notionAvailable = !!server && server.mode !== 'unconfigured';
   return (
     <section className="welcome">
-      <h1>A calm place for everything you have to do.</h1>
+      <h1>{user ? `Welcome, ${user.name.split(' ')[0]}.` : 'A calm place for everything you have to do.'}</h1>
       <p className="lead">GTD runs your day: capture everything, decide what each thing is, do the right next action. The 7 Habits steer your week: roles, goals and big rocks, so the important work comes first.</p>
       <p>In the next 15 minutes you will empty your head, clarify a few things, name your roles and plan this week. No theory first. You learn it by doing it.</p>
-      {pages ? (
-        <div className="card">
-          <h3>Which Notion page should hold your data?</h3>
-          <p className="hint">The app finds or creates its databases inside it. Pick "Effective OS" if you see it.</p>
-          <ul className="page-pick">
-            {pages.map((p) => (
-              <li key={p.id}>
-                <button disabled={busy} onClick={() => finishSetup(p.id)}>
-                  {p.title}
-                </button>
-              </li>
-            ))}
-            {!pages.length && <li className="hint">No pages shared yet. In Notion, share a page with the integration, then try again.</li>}
-          </ul>
+      {notice && <p className="error" role="alert">{notice}</p>}
+      {user ? (
+        <div className="start-options">
+          <button className="start primary-card" onClick={onStart}>
+            <strong>{empty ? 'Start with my own tasks' : 'Continue'}</strong>
+            <span>Saved to {user.email} and ready on every device you sign in on.</span>
+          </button>
+          {empty && (
+            <button
+              className="start"
+              onClick={() => {
+                importSnapshot(sampleSnapshot());
+                onStart();
+              }}
+            >
+              <strong>Load sample data into my account</strong>
+              <span>Explore a lived-in system first. You can erase it in Settings.</span>
+            </button>
+          )}
+          <p className="hint">Prefer to keep your tasks in Notion? Connect it in Settings after this.</p>
         </div>
       ) : (
         <div className="start-options">
-          {notionAvailable && (
-            <button className="start primary-card" disabled={busy} onClick={connect}>
-              <strong>{server!.connected ? 'Continue with Notion' : 'Connect Notion'}</strong>
-              <span>Your data lives in Notion and syncs both ways. Add tasks in either place.</span>
+          {google && (
+            <button className="start primary-card" onClick={signIn}>
+              <strong className="with-mark">
+                <GoogleMark /> Sign in with Google
+              </strong>
+              <span>Your tasks, habits and settings follow you to every device.</span>
             </button>
           )}
           <button className="start" onClick={() => local(true)}>
@@ -216,12 +182,11 @@ function Welcome({ onStart, hasMode }: { onStart: () => void; hasMode: boolean }
           </button>
           <button className="start" onClick={() => local(false)}>
             <strong>{hasMode ? 'Continue with my data' : 'Start fresh on this device'}</strong>
-            <span>{notionAvailable ? 'You can connect Notion later.' : 'Saved in this browser.'}</span>
+            <span>{google ? 'Saved in this browser. You can sign in later and bring it with you.' : 'Saved in this browser.'}</span>
           </button>
         </div>
       )}
-      {err && <p className="error">{err}</p>}
-      {__DEMO__ && <p className="hint">This is the try-it version: it runs fully in your browser. The deployed app adds Notion sync.</p>}
+      {__DEMO__ && <p className="hint">This is the try-it version: it runs fully in your browser. The deployed app adds sign-in and sync.</p>}
     </section>
   );
 }

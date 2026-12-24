@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { emptySnapshot, type Snapshot } from '../../core/types';
-import { pull, replaceSnapshot, resetAll, setSetting, useStore } from '../../client/store';
+import { replaceSnapshot, resetAll, setSetting, useStore } from '../../client/store';
+import { eraseAccount, useAccount } from '../../client/account';
+import { AccountSettings } from '../Account';
 import { Header, Seg } from '../components';
 import { toast, useSettings, useSnap } from '../hooks';
 
@@ -23,10 +25,7 @@ export function Settings() {
   const s = useSettings();
   const snap = useSnap();
   const mode = useStore((x) => x.mode);
-  const status = useStore((x) => x.status);
-  const error = useStore((x) => x.error);
-  const lastSync = useStore((x) => x.lastSync);
-  const queue = useStore((x) => x.queue.length);
+  const { user } = useAccount();
   const [confirmReset, setConfirmReset] = useState(false);
 
   const download = (name: string, text: string, type: string) => {
@@ -48,26 +47,7 @@ export function Settings() {
     <div className="screen narrow">
       <Header title="Settings" />
       <section className="settings">
-        <h2 className="sec">Storage</h2>
-        {mode === 'notion' ? (
-          <div className="card">
-            <p>
-              <strong>Connected to Notion.</strong> {status === 'offline' ? 'Offline: changes are saved here and will sync when you are back.' : status === 'error' ? `Sync problem: ${error}` : `Last synced ${lastSync ? new Date(lastSync).toLocaleTimeString() : 'never'}.`}
-              {queue ? ` ${queue} change${queue > 1 ? 's' : ''} waiting to sync.` : ''}
-            </p>
-            <div className="row-actions">
-              <button className="small" onClick={() => pull(true)}>
-                Sync now
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="card">
-            <p>
-              <strong>On this device only.</strong> Your data is saved in this browser. Connect Notion on your own deployment to sync across devices; see the README.
-            </p>
-          </div>
-        )}
+        <AccountSettings />
 
         <h2 className="sec">Method</h2>
         <div className="field">
@@ -130,16 +110,25 @@ export function Settings() {
           <button className="small ghost" onClick={() => setSetting('onboarded', false)}>
             Replay onboarding
           </button>
-          {mode !== 'notion' &&
+          {(mode === 'local' || (mode === 'account' && user)) &&
             (confirmReset ? (
               <>
-                <span>Erase everything on this device?</span>
+                <span>{mode === 'account' ? 'Erase everything in your account, on every device?' : 'Erase everything on this device?'}</span>
                 <button
                   className="small danger"
-                  onClick={() => {
+                  onClick={async () => {
+                    if (mode === 'account') {
+                      try {
+                        await eraseAccount();
+                      } catch (e: any) {
+                        toast(e.message);
+                      }
+                      return;
+                    }
                     replaceSnapshot(emptySnapshot());
                     resetAll();
                     location.hash = '';
+                    location.reload();
                   }}
                 >
                   Yes, erase
@@ -150,7 +139,7 @@ export function Settings() {
               </>
             ) : (
               <button className="small ghost danger" onClick={() => setConfirmReset(true)}>
-                Erase local data
+                {mode === 'account' ? 'Erase account data' : 'Erase local data'}
               </button>
             ))}
         </div>

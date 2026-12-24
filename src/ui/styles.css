@@ -449,3 +449,17 @@ legend { font-size: 14px; font-weight: 600; color: var(--mute); margin-bottom: 6
   .scrim { padding: 0; align-items: end; }
   .ob-steps li span { display: none; }
 }
+
+/* Account */
+.loading { padding: 40vh 20px 0; text-align: center; color: var(--mute); }
+.tier { background: var(--rock); color: #111318; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 6px; }
+.with-mark { display: inline-flex; align-items: center; gap: 10px; }
+.gmark { width: 22px; height: 22px; padding: 3px; background: #fff; border-radius: 5px; flex: none; }
+.profile { display: flex; align-items: center; gap: 12px; }
+.profile img { width: 44px; height: 44px; border-radius: 50%; }
+.profile div { display: grid; }
+.profile .hint { margin: 0; }
+.stack-form { display: grid; gap: 10px; justify-items: start; }
+.stack-form input { width: 100%; }
+.topbar .tier { display: none; }
+@media (max-width: 900px) { .topbar .tier { display: block; align-self: center; } }

@@ -1,6 +1,6 @@
 # Effective OS
 
-A calm, fast task system that runs **GTD every day**, the **7 Habits every week**, and **Atomic Habits** for the routines in between, with **Notion** as its long-term store.
+A calm, fast task system that runs **GTD every day**, the **7 Habits every week**, and **Atomic Habits** for the routines in between, behind **Sign in with Google**, with **Notion** as an optional store.
 
 - **Capture** anything in under three seconds (press `N` anywhere, or add a row in Notion).
 - **Clarify** one item at a time with GTD's decision tree and the two-minute rule.
@@ -19,21 +19,31 @@ src/core/      Domain model and the method's rules (quadrants, project health,
                shortlist, never-miss-twice streaks, habits, weekly review steps).
                Shared by every client.
 src/client/    Local-first store: instant UI, offline capture, write queue with
-               retries, temp-id swap, 1-minute pull from Notion, merge by edit time.
+               retries, temp-id swap, 1-minute pull, merge by edit time.
+               account.ts: who is signed in, and moving data between stores.
 src/ui/        React screens (Today, Inbox, Clarify, Next, Projects, Waiting,
                Someday, Matrix, Weekly plan, Weekly review, Compass, Guide, Settings)
                and the onboarding flow.
-server/        Hono API over a StorageAdapter. NotionStore is the first adapter
-               (Notion API 2025-09-03, 3 req/s queue, retry on 429/5xx).
-api/index.ts   Vercel entry point.
-tests/         Rules, Notion mapping, and the Notion adapter against a fake API.
+server/        Hono API on Cloudflare Workers, over a StorageAdapter with two
+               implementations: AccountStore (D1) and NotionStore (Notion API
+               2025-09-03, 3 req/s queue, retry on 429/5xx).
+               accounts.ts and google.ts: accounts, sessions, Google sign-in.
+migrations/    Database schema, applied on every deploy.
+scripts/       deploy.mjs: deploys one tier.
+tests/         Rules, Notion mapping, the API against a local D1, and the Notion adapter against a fake API.
 ```
 
-Why these choices: the API is stateless (each user's Notion token rides in an encrypted cookie), so it runs on Vercel, any Node host or a container and scales out freely. The storage adapter keeps Notion swappable (Postgres or files later) without touching the UI. The domain core is plain TypeScript, so the phase 2 MCP server reuses the exact same rules.
+Why these choices: the Worker serves the web app and the API from one address with no servers to run. The storage adapter keeps the store swappable without touching the UI. The domain core is plain TypeScript, so the phase 2 MCP server reuses the exact same rules.
+
+## Accounts
+
+Signing in with Google opens the same profile (tasks, habits and settings) on every device. New accounts keep their data in the app's own database; connecting Notion in Settings moves it to Notion, and disconnecting moves it back. The first sign-in on a device that already has data asks whether to add it to the account.
+
+Sessions are httpOnly cookies, stored only as hashes and revoked on sign-out. Notion tokens are encrypted at rest.
 
 ## Notion
 
-The app keeps eight databases under one Notion page: **Items, Projects, Roles, Goals, Reviews, Compass, Routines, Habits**. It finds them by name, creates any that are missing, and adds missing properties, so it is safe to run on a fresh page or an existing setup.
+Once connected, the app keeps eight databases under one Notion page: **Items, Projects, Roles, Goals, Reviews, Compass, Routines, Habits**. It finds them by name, creates any that are missing, and adds missing properties, so it is safe to run on a fresh page or an existing setup.
 
 - A row added to **Items** with an empty **Status** shows up in the app's Inbox.
 - Roles carry a **Sphere** (Work or Personal), which drives the Work/Personal switch.
@@ -46,19 +56,28 @@ The app keeps eight databases under one Notion page: **Items, Projects, Roles, G
 
 ```bash
 npm install
-cp .env.example .env    # then fill in one of the two options below
-npm run dev             # web on http://localhost:5173, API on :8787
+cp .dev.vars.example .dev.vars   # optional: Google client for local sign-in
+npm run dev                      # web on http://localhost:5173, API on :8787
 ```
 
-**Personal mode (fastest):** create an internal integration at <https://www.notion.so/profile/integrations>, open your *Effective OS* page in Notion, choose **⋯ → Connections → add your integration**, and set `NOTION_TOKEN` (and optionally `NOTION_ROOT_PAGE_ID`).
+Without a Google client the app still runs in the browser ("Try with sample data" or "Start fresh on this device").
 
-**Multi-user mode:** create a public integration, set its redirect URI to `https://<your-domain>/api/auth/notion/callback`, and set `NOTION_CLIENT_ID`, `NOTION_CLIENT_SECRET`, `APP_URL` and `SESSION_SECRET` (`openssl rand -base64 32`). Each user connects their own Notion during onboarding.
+## UAT and production
 
-Without either, the app still runs fully in the browser ("Try with sample data" or "Start fresh on this device").
+| Tier | Deployed when | Address |
+| --- | --- | --- |
+| UAT | a pull request is opened or updated | `https://effective-os-uat.<account>.workers.dev` |
+| Production | a pull request is merged to `main` | `https://effective-os.<account>.workers.dev` |
 
-## Deploy to Vercel
+Each tier has its own Worker, database, accounts and encryption key, so nothing done on UAT can touch real data. UAT shows a yellow badge. There is one UAT site, so with several pull requests open it shows the last one pushed.
 
-Import the repo in Vercel, add the environment variables above, and deploy. `vercel.json` sends `/api/*` to the Hono app and everything else to the web app.
+### Deploy: one-time setup
+
+1. **Cloudflare token.** Create an API token with *Workers Scripts: Edit* and *D1: Edit*, and save it as the repository secret `CLOUDFLARE_API_TOKEN`.
+2. **Google client.** In Google Cloud, create an OAuth client of type *Web application* with both redirect URIs, `<address>/api/auth/google/callback` for UAT and for production. Save it as the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. While the Google app is in *Testing*, only the test users you list can sign in.
+3. Optional: `NOTION_CLIENT_ID` and `NOTION_CLIENT_SECRET` from a public Notion integration turn on one-click Notion connection. Its redirect URIs are `<address>/api/auth/notion/callback`. Without them, people paste an internal integration secret in Settings.
+
+The first deploy of each tier creates its database and encryption key. To deploy by hand: `npm run build && npm run deploy -- uat`.
 
 ## Scripts
 
@@ -68,7 +87,7 @@ Import the repo in Vercel, add the environment variables above, and deploy. `ver
 | `npm test` | Unit and adapter tests |
 | `npm run build` | Type-check and build the web app to `dist/` |
 | `npm run build:demo` | Single-file, browser-only build to `dist-demo/` (sample data, no Notion) |
-| `npm start` | Serve `dist/` and the API from one Node process |
+| `npm run deploy -- uat` | Deploy a tier by hand (`uat` or `production`) |
 
 ## Keyboard
 
