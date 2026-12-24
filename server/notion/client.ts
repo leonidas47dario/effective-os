@@ -1,4 +1,4 @@
-// A small Notion API client: plain fetch (runs on Node, Vercel and Workers),
+// A small Notion API client: plain fetch (runs on Workers and Node),
 // a request queue that stays under Notion's ~3 requests/second limit, and
 // retries with backoff on 429 and 5xx.
 
@@ -15,28 +15,32 @@ export class NotionError extends Error {
   }
 }
 
-// One queue per process. Notion's limit is per integration token, so a
-// shared queue is conservative and safe.
 const MIN_GAP_MS = 340;
-let chain: Promise<unknown> = Promise.resolve();
-let last = 0;
-
-function throttle<T>(fn: () => Promise<T>): Promise<T> {
-  const run = chain.then(async () => {
-    const wait = last + MIN_GAP_MS - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    last = Date.now();
-    return fn();
-  });
-  chain = run.catch(() => undefined);
-  return run;
-}
 
 export class Notion {
-  constructor(private token: string) {}
+  // One queue per client, and one client per API request: Workers cannot await
+  // work that another request started. The 429 retry covers overlapping requests.
+  private chain: Promise<unknown> = Promise.resolve();
+  private last = 0;
+
+  constructor(
+    private token: string,
+    private gapMs = MIN_GAP_MS,
+  ) {}
+
+  private throttle<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.chain.then(async () => {
+      const wait = this.last + this.gapMs - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      this.last = Date.now();
+      return fn();
+    });
+    this.chain = run.catch(() => undefined);
+    return run;
+  }
 
   async request<T = any>(method: string, path: string, body?: unknown, attempt = 0): Promise<T> {
-    const res = await throttle(() =>
+    const res = await this.throttle(() =>
       fetch(BASE + path, {
         method,
         headers: {

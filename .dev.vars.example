@@ -1,0 +1,14 @@
+# Local development only. Copy to .dev.vars and fill in.
+# Deployed tiers get these from GitHub Actions secrets (see README).
+
+# Google OAuth client with redirect URI http://localhost:5173/api/auth/google/callback
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Encrypts stored Notion tokens. Generate with: openssl rand -base64 32
+TOKEN_KEY=
+
+# Optional: "Connect with Notion" button (public Notion integration).
+# Without these, people paste an internal integration token instead.
+NOTION_CLIENT_ID=
+NOTION_CLIENT_SECRET=

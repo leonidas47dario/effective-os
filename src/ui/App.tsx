@@ -2,7 +2,9 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { weekStart } from '../core/dates';
 import { isNextAction, projectHealth, reviewDue } from '../core/rules';
+import { boot, useAccount } from '../client/account';
 import { setSetting, startSync, useStore } from '../client/store';
+import { JoinChoice, TierBadge } from './Account';
 import { ItemEditor, Seg, Sheet } from './components';
 import { CaptureField } from './Capture';
 import { clearMoment, dismissToast, focusCapture, go, useMoment, useRoute, useSettings, useSnap, useToasts, useToday, type Route } from './hooks';
@@ -71,9 +73,13 @@ const G_KEYS: Record<string, Route> = { t: 'today', i: 'inbox', n: 'next', p: 'p
 export function App() {
   const s = useSettings();
   const mode = useStore((x) => x.mode);
+  const { phase } = useAccount();
   useEffect(() => {
-    if (mode === 'notion') startSync();
-  }, [mode]);
+    startSync();
+    boot();
+  }, []);
+  if (phase === 'loading' && !mode) return <p className="loading">Opening Effective OS…</p>;
+  if (phase === 'choose') return <JoinChoice />;
   if (!s.onboarded || !mode) return <Onboarding />;
   return <Shell />;
 }
@@ -123,7 +129,7 @@ function Shell() {
     <div className="shell">
       <nav className="side" aria-label="Main">
         <div className="brand">
-          <Logo /> Effective OS
+          <Logo /> Effective OS <TierBadge />
         </div>
         {NAV.map((grp) => (
           <div key={grp.group} className="nav-group">
@@ -142,6 +148,7 @@ function Shell() {
       <div className="main">
         <div className="topbar">
           <CaptureField />
+          <TierBadge />
           <Seg
             label="Show work, personal or both"
             value={s.sphere}
@@ -200,9 +207,11 @@ function SyncState() {
   const mode = useStore((x) => x.mode);
   const status = useStore((x) => x.status);
   const q = useStore((x) => x.queue.length);
-  const label = mode !== 'notion' ? 'Saved on this device' : status === 'offline' ? 'Offline, will sync' : status === 'error' ? 'Sync problem' : q || status === 'syncing' ? 'Syncing with Notion' : 'Synced with Notion';
+  const { phase } = useAccount();
+  const where = mode === 'notion' ? 'with Notion' : 'to your account';
+  const label = mode === 'local' ? 'Saved on this device' : phase === 'signed-out' ? 'Sign in again to sync' : status === 'offline' ? 'Offline, will sync' : status === 'error' ? 'Sync problem' : q || status === 'syncing' ? `Syncing ${where}` : `Synced ${where}`;
   return (
-    <a href="#preferences" className={`sync ${status}`} title={label}>
+    <a href="#preferences" className={`sync ${phase === 'signed-out' && mode !== 'local' ? 'error' : status}`} title={label}>
       <span className="sync-dot" aria-hidden />
       {label}
     </a>
